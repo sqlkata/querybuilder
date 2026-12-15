@@ -76,10 +76,10 @@ namespace SqlKata
             {
                 if (date.Date == date)
                 {
-                    return "'" + date.ToString("yyyy-MM-dd") + "'";
+                    return "'" + date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "'";
                 }
 
-                return "'" + date.ToString("yyyy-MM-dd HH:mm:ss") + "'";
+                return "'" + date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "'";
             }
 
             if (value is bool vBool)
