@@ -48,5 +48,31 @@ namespace SqlKata.Tests
 
             Assert.Equal($"SELECT * FROM [Table] WHERE [Col] = {rendered}", c[EngineCodes.SqlServer]);
         }
+
+        [Theory]
+        [InlineData("th-TH")]
+        [InlineData("ar-SA")]
+        public void FormatDateTimeParameters_ShouldUseInvariantCalendar(string cultureName)
+        {
+            var originalCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+
+                var dateOnlyQuery = new Query("Orders").Where("RequiredDate", new DateTime(1996, 8, 1));
+                var dateTimeQuery = new Query("Table").Where("Col", new DateTime(2018, 10, 28, 19, 22, 0));
+
+                Assert.Equal(
+                    "SELECT * FROM [Orders] WHERE [RequiredDate] = '1996-08-01'",
+                    Compile(dateOnlyQuery)[EngineCodes.SqlServer]);
+                Assert.Equal(
+                    "SELECT * FROM [Table] WHERE [Col] = '2018-10-28 19:22:00'",
+                    Compile(dateTimeQuery)[EngineCodes.SqlServer]);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
     }
 }

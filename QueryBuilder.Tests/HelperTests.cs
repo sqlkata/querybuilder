@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Linq;
 using Xunit;
 
@@ -217,6 +218,23 @@ namespace SqlKata.Tests
         public void ExpandExpression(string input, string expected)
         {
             Assert.Equal(expected, string.Join(", ", Helper.ExpandExpression(input)));
+        }
+
+        [Theory]
+        [InlineData("Users.{Id,Name}", "Users.Id, Users.Name")]
+        [InlineData("dbo.users.{id,name, age}", "dbo.users.id, dbo.users.name, dbo.users.age")]
+        public void ExpandExpression_ShouldPreserveTableName_UnderThaiCulture(string input, string expected)
+        {
+            var originalCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+                Assert.Equal(expected, string.Join(", ", Helper.ExpandExpression(input)));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
         }
 
         [Fact]
