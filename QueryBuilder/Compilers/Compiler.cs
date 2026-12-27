@@ -1084,11 +1084,65 @@ namespace SqlKata.Compilers
 
         public virtual string WrapIdentifiers(string input)
         {
-            return input
-                .ReplaceIdentifierUnlessEscaped(this.EscapeCharacter, "{", this.OpeningIdentifier)
-                .ReplaceIdentifierUnlessEscaped(this.EscapeCharacter, "}", this.ClosingIdentifier)
-                .ReplaceIdentifierUnlessEscaped(this.EscapeCharacter, "[", this.OpeningIdentifier)
-                .ReplaceIdentifierUnlessEscaped(this.EscapeCharacter, "]", this.ClosingIdentifier);
+            if (input.AsSpan().IndexOfAny("[]{}") < 0)
+            {
+                return input;
+            }
+
+            var result = new StringBuilder(input.Length);
+            char closing = '\0';
+
+            for (int i = 0; i < input.Length; i++)
+            {
+                var c = input[i];
+                // Explicitly escaped markers stay literal, including inside SQL strings.
+                if (c is ('[' or ']' or '{' or '}') && !string.IsNullOrEmpty(EscapeCharacter)
+                    && input.AsSpan(0, i).EndsWith(EscapeCharacter, StringComparison.Ordinal))
+                {
+                    result.Length -= EscapeCharacter.Length;
+                    result.Append(c);
+                }
+                else if (closing != '\0' && c == closing)
+                {
+                    // Doubled quotes close and immediately reopen the quoted span.
+                    result.Append(c is ']' or '}' ? ClosingIdentifier : c.ToString());
+                    closing = '\0';
+                }
+                else if (closing != '\0')
+                {
+                    result.Append(c);
+                }
+                else if (c is '[' or '{')
+                {
+                    result.Append(OpeningIdentifier);
+                    closing = c == '[' ? ']' : '}';
+                }
+                else if (input.AsSpan(i).StartsWith("--"))
+                {
+                    // Quotes in comments must not affect the following SQL.
+                    int end = input.IndexOfAny(['\r', '\n'], i + 2);
+                    if (end < 0) end = input.Length;
+                    result.Append(input, i, end - i);
+                    i = end - 1;
+                }
+                else if (input.AsSpan(i).StartsWith("/*"))
+                {
+                    int end = input.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                    end = end < 0 ? input.Length : end + 2;
+                    result.Append(input, i, end - i);
+                    i = end - 1;
+                }
+                else
+                {
+                    if (c is '\'' or '"' or '`')
+                    {
+                        closing = c;
+                    }
+                    result.Append(c);
+                }
+            }
+
+            return result.ToString();
         }
     }
 }
