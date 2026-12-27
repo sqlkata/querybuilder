@@ -109,6 +109,46 @@ namespace SqlKata.Tests
         }
 
         [Fact]
+        public void FromRaw_PreservesJsonTablePath()
+        {
+            var query = new Query().FromRaw("JSON_TABLE([Sorted], '$[*]' COLUMNS (item NUMBER PATH '$.id'))");
+
+            var sql = new OracleCompiler().Compile(query).Sql;
+
+            Assert.Equal("SELECT * FROM JSON_TABLE(\"Sorted\", '$[*]' COLUMNS (item NUMBER PATH '$.id'))", sql);
+        }
+
+        [Fact]
+        public void SelectRaw_WrapsIdentifiersOutsideStringLiterals()
+        {
+            var query = new Query("Users").SelectRaw("[Id], 'it''s [text] {here}', {Name}, '$[0]'");
+
+            var c = Compile(query);
+
+            Assert.Equal("SELECT \"Id\", 'it''s [text] {here}', \"Name\", '$[0]' FROM \"Users\"", c[EngineCodes.PostgreSql]);
+            Assert.Equal("SELECT `Id`, 'it''s [text] {here}', `Name`, '$[0]' FROM `Users`", c[EngineCodes.MySql]);
+        }
+
+        [Fact]
+        public void Raw_ApostropheInIdentifierDoesNotStartStringLiteral()
+        {
+            var query = new Query("Users").SelectRaw("[User's name], '$[0]', {Id}");
+
+            var sql = new PostgresCompiler().Compile(query).Sql;
+
+            Assert.Equal("SELECT \"User's name\", '$[0]', \"Id\" FROM \"Users\"", sql);
+        }
+
+        [Fact]
+        public void Raw_ApostrophesInCommentsDoNotStartStringLiterals()
+        {
+            var compiler = new OracleCompiler();
+
+            Assert.Equal("/* user's column */ \"Id\"", compiler.WrapIdentifiers("/* user's column */ [Id]"));
+            Assert.Equal("-- user's column\n\"Id\"", compiler.WrapIdentifiers("-- user's column\n{Id}"));
+        }
+
+        [Fact]
         public void Raw_WrapIdentifiers_Escaped()
         {
             var query = new Query("Users").SelectRaw("'\\{1,2,3\\}'::int\\[\\]");
