@@ -3,13 +3,13 @@ using System.Collections.Generic;
 namespace SqlKata
 {
     /// <summary>
-    /// Represents aggregate clause like "COUNT", "MAX" or etc.
+    /// Represents an aggregate function such as COUNT or MAX and its input columns.
     /// </summary>
     /// <seealso cref="AbstractClause" />
     public class AggregateClause : AbstractClause
     {
         /// <summary>
-        /// Gets or sets columns that used in aggregate clause.
+        /// Gets or sets the columns passed to the aggregate function.
         /// </summary>
         /// <value>
         /// The columns to be aggregated.
@@ -20,7 +20,7 @@ namespace SqlKata
         /// Gets or sets the type of aggregate function.
         /// </summary>
         /// <value>
-        /// The type of aggregate function, e.g. "MAX", "MIN", etc.
+        /// The function name, such as MAX or MIN.
         /// </value>
         public string Type { get; set; }
 

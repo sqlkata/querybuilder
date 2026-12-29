@@ -4,16 +4,20 @@ using System.Linq;
 
 namespace SqlKata.Compilers
 {
+    /// <summary>Compiles queries for MySQL, including joined updates and seeded random ordering.</summary>
     public class MySqlCompiler : Compiler
     {
+        /// <summary>Configures backtick quoting and <c>last_insert_id()</c> for generated IDs.</summary>
         public MySqlCompiler()
         {
             OpeningIdentifier = ClosingIdentifier = "`";
             LastId = "SELECT last_insert_id() as Id";
         }
 
+        /// <inheritdoc/>
         public override string EngineCode { get; } = EngineCodes.MySql;
 
+        /// <summary>Places any joins between the UPDATE target and the SET clause.</summary>
         public override void VisitUpdateQuery(CompileContext ctx, Query query)
         {
             var hasJoins = query.Joins.ForEngine(EngineCode).Any();
@@ -80,6 +84,7 @@ namespace SqlKata.Compilers
             VisitWheres(ctx, query);
         }
 
+        /// <summary>Writes MySQL pagination, using the maximum unsigned 64-bit limit for an offset alone.</summary>
         public override void VisitLimit(CompileContext ctx, Query query)
         {
             var limit = query.GetLimit(EngineCode);
@@ -111,6 +116,7 @@ namespace SqlKata.Compilers
             ctx.Write($"LIMIT {parameterPlaceholder} OFFSET {parameterPlaceholder}");
         }
 
+        /// <summary>Returns <c>RAND()</c> with the seed as its argument when supplied.</summary>
         public override string CompileRandom(int? seed)
         {
             return seed.HasValue ? $"RAND({seed})" : "RAND()";

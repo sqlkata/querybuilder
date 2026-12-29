@@ -4,9 +4,12 @@ using System.Linq;
 
 namespace SqlKata
 {
+    /// <summary>Base class for predicates in a query.</summary>
     public abstract class AbstractCondition : AbstractClause
     {
+        /// <summary>Gets or sets whether to join this predicate to the preceding one with OR instead of AND.</summary>
         public bool IsOr { get; set; } = false;
+        /// <summary>Gets or sets whether to negate the predicate.</summary>
         public bool IsNot { get; set; } = false;
     }
 
@@ -15,8 +18,11 @@ namespace SqlKata
     /// </summary>
     public class BasicCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
+        /// <summary>Gets or sets the comparison operator.</summary>
         public string Operator { get; set; }
+        /// <summary>Gets or sets the value to compare with the column.</summary>
         public virtual object Value { get; set; }
 
         /// <inheritdoc />
@@ -35,9 +41,12 @@ namespace SqlKata
         }
     }
 
+    /// <summary>Represents a string comparison or pattern match.</summary>
     public class BasicStringCondition : BasicCondition
     {
         private string escapeCharacter = null;
+        /// <summary>Gets or sets the optional pattern escape character. Blank input clears it.</summary>
+        /// <exception cref="ArgumentOutOfRangeException">A nonblank value contains more than one character.</exception>
         public string EscapeCharacter
         {
             get => escapeCharacter;
@@ -67,8 +76,10 @@ namespace SqlKata
         }
     }
 
+    /// <summary>Represents a comparison against a date, time, or date part.</summary>
     public class BasicDateCondition : BasicCondition
     {
+        /// <summary>Gets or sets the part to compare, such as year or month.</summary>
         public string Part { get; set; }
 
         /// <inheritdoc />
@@ -93,8 +104,11 @@ namespace SqlKata
     /// </summary>
     public class TwoColumnsCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the column on the left of the comparison.</summary>
         public string First { get; set; }
+        /// <summary>Gets or sets the comparison operator.</summary>
         public string Operator { get; set; }
+        /// <summary>Gets or sets the column on the right of the comparison.</summary>
         public string Second { get; set; }
 
         /// <inheritdoc />
@@ -114,12 +128,15 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents a comparison between a column and a full "subquery".
+    /// Compares a column on the left with a subquery on the right.
     /// </summary>
     public class QueryCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
+        /// <summary>Gets or sets the comparison operator.</summary>
         public string Operator { get; set; }
+        /// <summary>Gets or sets the subquery on the right of the comparison.</summary>
         public Query Query { get; set; }
 
         /// <inheritdoc />
@@ -139,12 +156,15 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents a comparison between a full "subquery" and a value.
+    /// Compares a subquery on the left with a value on the right.
     /// </summary>
     public class SubQueryCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the value to compare with the subquery result.</summary>
         public object Value { get; set; }
+        /// <summary>Gets or sets the comparison operator.</summary>
         public string Operator { get; set; }
+        /// <summary>Gets or sets the subquery on the left of the comparison.</summary>
         public Query Query { get; set; }
 
         /// <inheritdoc />
@@ -164,12 +184,15 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents a "is in" condition.
+    /// Tests membership in a list of values using IN or NOT IN.
     /// </summary>
     public class InCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
+        /// <summary>Gets or sets the candidate values for the IN predicate.</summary>
         public IEnumerable<object> Values { get; set; }
+        /// <inheritdoc />
         public override AbstractClause Clone()
         {
             return new InCondition
@@ -186,12 +209,15 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents a "is in subquery" condition.
+    /// Tests membership in the results of a subquery using IN or NOT IN.
     /// </summary>
     public class InQueryCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the subquery that supplies the candidate values.</summary>
         public Query Query { get; set; }
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
+        /// <inheritdoc />
         public override AbstractClause Clone()
         {
             return new InQueryCondition
@@ -207,13 +233,17 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents a "is between" condition.
+    /// Tests a range with inclusive bounds using BETWEEN or NOT BETWEEN.
     /// </summary>
     public class BetweenCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
+        /// <summary>Gets or sets the inclusive upper bound.</summary>
         public object Higher { get; set; }
+        /// <summary>Gets or sets the inclusive lower bound.</summary>
         public object Lower { get; set; }
+        /// <inheritdoc />
         public override AbstractClause Clone()
         {
             return new BetweenCondition
@@ -230,10 +260,11 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents an "is null" condition.
+    /// Tests a column with IS NULL or IS NOT NULL.
     /// </summary>
     public class NullCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
 
         /// <inheritdoc />
@@ -255,7 +286,9 @@ namespace SqlKata
     /// </summary>
     public class BooleanCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the name of the column to test.</summary>
         public string Column { get; set; }
+        /// <summary>Gets or sets the Boolean value to compare with the column.</summary>
         public bool Value { get; set; }
 
         /// <inheritdoc />
@@ -274,13 +307,14 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents a "nested" clause condition.
-    /// i.e OR (myColumn = "A")
+    /// Groups conditions in parentheses so they are evaluated together.
     /// </summary>
     public class NestedCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the container for the grouped predicates.</summary>
         public IClauseContainer Conditions { get; set; }
 
+        /// <summary>Gets or sets the same container as <see cref="Conditions"/>.</summary>
         [Obsolete("Use Conditions instead.")]
         public IClauseContainer Query
         {
@@ -288,6 +322,7 @@ namespace SqlKata
             set => Conditions = value;
         }
 
+        /// <inheritdoc />
         public override AbstractClause Clone()
         {
             return new NestedCondition
@@ -302,10 +337,11 @@ namespace SqlKata
     }
 
     /// <summary>
-    /// Represents an "exists sub query" clause condition.
+    /// Tests whether a subquery returns any rows using EXISTS or NOT EXISTS.
     /// </summary>
     public class ExistsCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the subquery to test for the presence of rows.</summary>
         public Query Query { get; set; }
 
         /// <inheritdoc />
@@ -322,9 +358,12 @@ namespace SqlKata
         }
     }
 
+    /// <summary>Represents a predicate specified as raw SQL.</summary>
     public class RawCondition : AbstractCondition
     {
+        /// <summary>Gets or sets the raw SQL predicate.</summary>
         public string Expression { get; set; }
+        /// <summary>Gets or sets the values for the placeholders in the raw SQL expression.</summary>
         public object[] Bindings { set; get; }
 
         /// <inheritdoc />

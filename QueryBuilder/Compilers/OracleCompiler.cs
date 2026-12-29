@@ -4,8 +4,10 @@ using System.Linq;
 
 namespace SqlKata.Compilers
 {
+    /// <summary>Compiles queries for Oracle with numbered colon parameters and INSERT ALL for multiple rows.</summary>
     public class OracleCompiler : Compiler
     {
+        /// <summary>Configures Oracle aliases, parameter names and multi-row insert syntax.</summary>
         public OracleCompiler()
         {
             ColumnAsKeyword = "";
@@ -14,10 +16,14 @@ namespace SqlKata.Compilers
             MultiInsertStartClause = "INSERT ALL INTO";
         }
 
+        /// <inheritdoc/>
         public override string EngineCode { get; } = EngineCodes.Oracle;
+        /// <summary>Use ROWNUM wrappers for pagination. The default uses OFFSET and optional FETCH NEXT.</summary>
         public bool UseLegacyPagination { get; set; } = false;
+        /// <summary>Uses DUAL as the single-row source for inline data.</summary>
         protected override string SingleRowDummyTableName => "DUAL";
 
+        /// <summary>Writes an UPDATE, rejecting queries with joins for this engine.</summary>
         public override void VisitUpdateQuery(CompileContext ctx, Query query)
         {
             if (query.Joins.ForEngine(EngineCode).Any())
@@ -28,6 +34,7 @@ namespace SqlKata.Compilers
             base.VisitUpdateQuery(ctx, query);
         }
 
+        /// <summary>Writes a DELETE, rejecting queries with joins for this engine.</summary>
         public override void VisitDeleteQuery(CompileContext ctx, Query query)
         {
             if (query.Joins.ForEngine(EngineCode).Any())
@@ -38,6 +45,7 @@ namespace SqlKata.Compilers
             base.VisitDeleteQuery(ctx, query);
         }
 
+        /// <summary>Wraps a paginated SELECT with ROWNUM predicates when legacy pagination is enabled.</summary>
         public override void VisitSelectQuery(CompileContext ctx, Query query)
         {
             if (!UseLegacyPagination)
@@ -54,6 +62,7 @@ namespace SqlKata.Compilers
             ctx.Write(ApplyLegacyLimit(ctx, innerSql));
         }
 
+        /// <summary>Writes OFFSET and optional FETCH NEXT outside legacy mode, adding an order if none is specified.</summary>
         public override void VisitLimit(CompileContext ctx, Query query)
         {
             if (UseLegacyPagination)
@@ -125,6 +134,7 @@ namespace SqlKata.Compilers
             return newSql;
         }
 
+        /// <summary>Compares formatted dates and times with TO_CHAR and individual components with EXTRACT.</summary>
         protected override void VisitBasicDateCondition(CompileContext ctx, BasicDateCondition condition)
         {
             var column = Wrap(condition.Column);
@@ -182,6 +192,7 @@ namespace SqlKata.Compilers
             }
         }
 
+        /// <summary>Appends the remaining INTO clauses and closes INSERT ALL with SELECT 1 FROM DUAL.</summary>
         public override void VisitRemainingInsertClauses(
             CompileContext ctx, string table, IEnumerable<InsertClause> inserts)
         {
@@ -197,6 +208,7 @@ namespace SqlKata.Compilers
             ctx.Write(" SELECT 1 FROM DUAL");
         }
 
+        /// <summary>Returns <c>DBMS_RANDOM.VALUE</c> and ignores the seed.</summary>
         public override string CompileRandom(int? seed)
         {
             return "DBMS_RANDOM.VALUE";

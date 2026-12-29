@@ -3,6 +3,7 @@ using System.Linq;
 
 namespace SqlKata.Compilers
 {
+    /// <summary>Collects common table expressions for one engine, visiting each alias once.</summary>
     public class CteFinder
     {
         private readonly Query query;
@@ -10,12 +11,14 @@ namespace SqlKata.Compilers
         private HashSet<string> namesOfPreviousCtes;
         private List<AbstractFrom> orderedCteList;
 
+        /// <summary>Starts a search at the supplied query for clauses applicable to the given engine.</summary>
         public CteFinder(Query query, string engineCode)
         {
             this.query = query;
             this.engineCode = engineCode;
         }
 
+        /// <summary>Returns the cached list after the first search, with nested expressions before their enclosing queries.</summary>
         public List<AbstractFrom> Find()
         {
             if (null != orderedCteList)
