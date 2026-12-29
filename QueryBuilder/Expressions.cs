@@ -1,25 +1,25 @@
 namespace SqlKata
 {
+    /// <summary>Creates references to query variables and literal SQL expressions.</summary>
     public static class Expressions
     {
         /// <summary>
-        /// Instruct the compiler to resolve the value from the predefined variables
-        /// In the current query or parents queries.
+        /// References a variable in the current query or an enclosing query.
         /// </summary>
-        /// <param name="name"></param>
-        /// <returns></returns>
+        /// <param name="name">The variable name to look up.</param>
+        /// <returns>A reference resolved during compilation.</returns>
         public static Variable Variable(string name)
         {
             return new Variable(name);
         }
 
         /// <summary>
-        /// Instruct the compiler to treat this as a literal.
+        /// Creates a SQL literal without adding surrounding quotes.
         /// WARNING: don't pass user data directly to this method.
         /// </summary>
-        /// <param name="value"></param>
-        /// <param name="replaceQuotes">if true it will esacpe single quotes</param>
-        /// <returns></returns>
+        /// <param name="value">Trusted SQL text. A null value becomes an empty string.</param>
+        /// <param name="replaceQuotes">Whether to double each single quote in the supplied text.</param>
+        /// <returns>A literal for direct inclusion in SQL.</returns>
         public static UnsafeLiteral UnsafeLiteral(string value, bool replaceQuotes = true)
         {
             return new UnsafeLiteral(value, replaceQuotes);

@@ -2,8 +2,10 @@ using System.Linq;
 
 namespace SqlKata.Compilers
 {
+    /// <summary>Compiles queries for SQL Server with bracketed identifiers and optional legacy pagination.</summary>
     public class SqlServerCompiler : Compiler
     {
+        /// <summary>Configures bracket quoting and <c>scope_identity()</c> for generated IDs.</summary>
         public SqlServerCompiler()
         {
             OpeningIdentifier = "[";
@@ -11,9 +13,12 @@ namespace SqlKata.Compilers
             LastId = "SELECT scope_identity() as Id";
         }
 
+        /// <inheritdoc/>
         public override string EngineCode { get; } = EngineCodes.SqlServer;
+        /// <summary>Use TOP for a limit alone and ROW_NUMBER for offsets. The default uses OFFSET and optional FETCH NEXT.</summary>
         public bool UseLegacyPagination { get; set; } = false;
 
+        /// <summary>Wraps a SELECT with a ROW_NUMBER filter for offsets in legacy mode.</summary>
         public override void VisitSelectQuery(CompileContext ctx, Query query)
         {
             if (!UseLegacyPagination || !query.HasOffset(EngineCode))
@@ -72,6 +77,7 @@ namespace SqlKata.Compilers
             ctx.Write($"SELECT * FROM ({innerSql}) AS [results_wrapper] WHERE [row_num] BETWEEN {parameterPlaceholder} AND {parameterPlaceholder}");
         }
 
+        /// <summary>Adds TOP for a limit without an offset in legacy mode.</summary>
         public override void VisitSelectPrefix(CompileContext ctx, Query query)
         {
             if (!UseLegacyPagination)
@@ -95,6 +101,7 @@ namespace SqlKata.Compilers
             base.VisitSelectPrefix(ctx, query);
         }
 
+        /// <summary>Writes OFFSET and optional FETCH NEXT outside legacy mode, adding an order if none is specified.</summary>
         public override void VisitLimit(CompileContext ctx, Query query)
         {
             if (UseLegacyPagination)
@@ -130,21 +137,25 @@ namespace SqlKata.Compilers
             ctx.Write($"OFFSET {parameterPlaceholder} ROWS FETCH NEXT {parameterPlaceholder} ROWS ONLY");
         }
 
+        /// <summary>Returns <c>NEWID()</c> for random ordering and ignores the seed.</summary>
         public override string CompileRandom(int? seed)
         {
             return "NEWID()";
         }
 
+        /// <summary>Returns a cast of 1 to the SQL Server bit type.</summary>
         public override string CompileTrue()
         {
             return "cast(1 as bit)";
         }
 
+        /// <summary>Returns a cast of 0 to the SQL Server bit type.</summary>
         public override string CompileFalse()
         {
             return "cast(0 as bit)";
         }
 
+        /// <summary>Casts the column to DATE or TIME, or uses DATEPART for individual components.</summary>
         protected override void VisitBasicDateCondition(CompileContext ctx, BasicDateCondition condition)
         {
             var column = Wrap(condition.Column);
@@ -174,6 +185,7 @@ namespace SqlKata.Compilers
             }
         }
 
+        /// <summary>Writes a SELECT over a VALUES table with named columns and bound rows.</summary>
         public override void VisitAdHocTableFromClause(CompileContext ctx, AdHocTableFromClause adHoc)
         {
             var colNames = string.Join(", ", adHoc.Columns.Select(Wrap));

@@ -7,6 +7,11 @@ namespace SqlKata
 {
     public partial class Query
     {
+        /// <summary>Configures an update from object properties. Key properties also add WHERE conditions.</summary>
+        /// <remarks>Key columns remain in the assignments. Without a filter, the update targets every row.</remarks>
+        /// <param name="data">An object whose properties supply the values. Column names honor column mappings and ignored properties are skipped.</param>
+        /// <returns>This query.</returns>
+        /// <exception cref="InvalidOperationException">The object has no mapped properties.</exception>
         public Query AsUpdate(object data)
         {
             var dictionary = BuildKeyValuePairsFromObject(data, considerKeys: true);
@@ -14,6 +19,11 @@ namespace SqlKata
             return AsUpdate(dictionary);
         }
 
+        /// <summary>Configures this query to update columns with corresponding values.</summary>
+        /// <param name="columns">The destination columns in value order.</param>
+        /// <param name="values">One new value per column.</param>
+        /// <returns>This query.</returns>
+        /// <exception cref="InvalidOperationException">Either sequence is null or empty, or their lengths differ.</exception>
         public Query AsUpdate(IEnumerable<string> columns, IEnumerable<object> values)
         {
             if ((columns?.Any() ?? false) == false || (values?.Any() ?? false) == false)
@@ -39,6 +49,10 @@ namespace SqlKata
             return this;
         }
 
+        /// <summary>Configures this query to update the named columns.</summary>
+        /// <param name="values">Column names paired with their new values.</param>
+        /// <returns>This query.</returns>
+        /// <exception cref="InvalidOperationException">The sequence is null or empty.</exception>
         public Query AsUpdate(IEnumerable<KeyValuePair<string, object>> values)
         {
             if (values == null || values.Any() == false)
@@ -59,6 +73,10 @@ namespace SqlKata
             return this;
         }
 
+        /// <summary>Replaces the update for this scope with an addition to a column.</summary>
+        /// <param name="column">The column to increment.</param>
+        /// <param name="value">The amount to add, defaulting to one.</param>
+        /// <returns>This query.</returns>
         public Query AsIncrement(string column, int value = 1)
         {
             Method = "update";
@@ -69,6 +87,10 @@ namespace SqlKata
             });
         }
 
+        /// <summary>Replaces the update for this scope with a subtraction from a column.</summary>
+        /// <param name="column">The column to decrement.</param>
+        /// <param name="value">The amount to subtract, defaulting to one.</param>
+        /// <returns>This query.</returns>
         public Query AsDecrement(string column, int value = 1)
         {
             return AsIncrement(column, -value);

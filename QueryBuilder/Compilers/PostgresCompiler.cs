@@ -3,16 +3,21 @@ using System.Linq;
 
 namespace SqlKata.Compilers
 {
+    /// <summary>Compiles queries for PostgreSQL with native aggregate filters enabled by default.</summary>
     public class PostgresCompiler : Compiler
     {
+        /// <summary>Configures <c>lastval()</c> for inserts that request the generated ID.</summary>
         public PostgresCompiler()
         {
             LastId = "SELECT lastval() AS id";
         }
 
+        /// <inheritdoc/>
         public override string EngineCode { get; } = EngineCodes.PostgreSql;
+        /// <summary>Use FILTER for aggregate predicates. Enabled by default for this dialect.</summary>
         public override bool SupportsFilterClause { get; set; } = true;
 
+        /// <summary>Writes an UPDATE, rejecting queries with joins for this engine.</summary>
         public override void VisitUpdateQuery(CompileContext ctx, Query query)
         {
             if (query.Joins.ForEngine(EngineCode).Any())
@@ -23,6 +28,7 @@ namespace SqlKata.Compilers
             base.VisitUpdateQuery(ctx, query);
         }
 
+        /// <summary>Writes a DELETE, rejecting queries with joins for this engine.</summary>
         public override void VisitDeleteQuery(CompileContext ctx, Query query)
         {
             if (query.Joins.ForEngine(EngineCode).Any())
@@ -33,6 +39,7 @@ namespace SqlKata.Compilers
             base.VisitDeleteQuery(ctx, query);
         }
 
+        /// <summary>Uses PostgreSQL date and time casts or DATE_PART for individual components.</summary>
         protected override void VisitBasicDateCondition(CompileContext ctx, BasicDateCondition condition)
         {
             var column = Wrap(condition.Column);

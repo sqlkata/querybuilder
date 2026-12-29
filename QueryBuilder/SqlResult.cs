@@ -6,22 +6,34 @@ using System.Linq;
 
 namespace SqlKata
 {
+    /// <summary>Holds the SQL and parameter values produced by compiling a query or batch.</summary>
     public class SqlResult
     {
+        /// <summary>The positional placeholder in <see cref="RawSql"/>. Defaults to <c>?</c>.</summary>
         public string ParameterPlaceholder { get; set; } = "?";
+        /// <summary>Marks a literal placeholder that should not consume a binding.</summary>
         public string EscapeCharacter { get; set; } = "\\";
 
+        /// <summary>Creates an empty result with the default placeholder and escape character.</summary>
         public SqlResult() { }
 
+        /// <summary>Creates an empty result using the compiler's placeholder syntax.</summary>
+        /// <param name="parameterPlaceholder">The token to replace with each bound value.</param>
+        /// <param name="escapeCharacter">The prefix that protects a literal token.</param>
         public SqlResult(string parameterPlaceholder, string escapeCharacter)
         {
             ParameterPlaceholder = parameterPlaceholder;
             EscapeCharacter = escapeCharacter;
         }
+        /// <summary>The compiled query, or <see langword="null"/> for a batch.</summary>
         public Query Query { get; set; }
+        /// <summary>SQL with positional placeholders expanded for collection parameters, before names are assigned.</summary>
         public string RawSql { get; set; } = "";
+        /// <summary>Values collected during compilation. A collection can supply several placeholders in <see cref="RawSql"/>.</summary>
         public List<object> Bindings { get; set; } = new List<object>();
+        /// <summary>Parameterized SQL to execute with <see cref="NamedBindings"/>.</summary>
         public string Sql { get; set; } = "";
+        /// <summary>Maps numbered parameter names in <see cref="Sql"/> to the flattened binding values.</summary>
         public Dictionary<string, object> NamedBindings = new Dictionary<string, object>();
 
         private static readonly Type[] NumberTypes =
@@ -36,6 +48,9 @@ namespace SqlKata
             typeof(ulong),
         };
 
+        /// <summary>Renders SQL with values substituted for debugging. The text may contain sensitive data.</summary>
+        /// <remarks>For execution, use <see cref="Sql"/> with <see cref="NamedBindings"/> to preserve parameterization.</remarks>
+        /// <exception cref="Exception">A placeholder has no corresponding binding.</exception>
         public override string ToString()
         {
             var deepParameters = Helper.Flatten(Bindings).ToList();
